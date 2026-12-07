@@ -1,175 +1,132 @@
-/*
-  Copyright (C) 2012-2014 Yusuke Suzuki <utatane.tea@gmail.com>
-  Copyright (C) 2013 Alex Seville <hi@alexanderseville.com>
-  Copyright (C) 2014 Thiago de Arruda <tpadilha84@gmail.com>
+'use strict';
+/// <reference types="../types/index.d.ts" />
 
-  Redistribution and use in source and binary forms, with or without
-  modification, are permitted provided that the following conditions are met:
+// (c) 2020-present Andrea Giammarchi
 
-    * Redistributions of source code must retain the above copyright
-      notice, this list of conditions and the following disclaimer.
-    * Redistributions in binary form must reproduce the above copyright
-      notice, this list of conditions and the following disclaimer in the
-      documentation and/or other materials provided with the distribution.
+const {parse: $parse, stringify: $stringify} = JSON;
+const {keys} = Object;
 
-  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-  AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-  IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
-  ARE DISCLAIMED. IN NO EVENT SHALL <COPYRIGHT HOLDER> BE LIABLE FOR ANY
-  DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
-  (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
-  LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
-  ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
-  THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-*/
+const Primitive = String;   // it could be Number
+const primitive = 'string'; // it could be 'number'
 
-/**
- * Escope (<a href="http://github.com/estools/escope">escope</a>) is an <a
- * href="http://www.ecma-international.org/publications/standards/Ecma-262.htm">ECMAScript</a>
- * scope analyzer extracted from the <a
- * href="http://github.com/estools/esmangle">esmangle project</a/>.
- * <p>
- * <em>escope</em> finds lexical scopes in a source program, i.e. areas of that
- * program where different occurrences of the same identifier refer to the same
- * variable. With each scope the contained variables are collected, and each
- * identifier reference in code is linked to its corresponding variable (if
- * possible).
- * <p>
- * <em>escope</em> works on a syntax tree of the parsed source code which has
- * to adhere to the <a
- * href="https://developer.mozilla.org/en-US/docs/SpiderMonkey/Parser_API">
- * Mozilla Parser API</a>. E.g. <a href="https://github.com/eslint/espree">espree</a> is a parser
- * that produces such syntax trees.
- * <p>
- * The main interface is the {@link analyze} function.
- * @module escope
- */
+const ignore = {};
+const object = 'object';
 
-import { assert } from "./assert.js";
+const noop = (_, value) => value;
 
-import ScopeManager from "./scope-manager.js";
-import Referencer from "./referencer.js";
-import Reference from "./reference.js";
-import Variable from "./variable.js";
+const primitives = value => (
+  value instanceof Primitive ? Primitive(value) : value
+);
 
-/** @import ESTree from "estree" */
+const Primitives = (_, value) => (
+  typeof value === primitive ? new Primitive(value) : value
+);
 
-/**
- * Set the default options
- * @returns {Object} options
- */
-function defaultOptions() {
-	return {
-		optimistic: false,
-		nodejsScope: false,
-		impliedStrict: false,
-		sourceType: "script", // one of ['script', 'module', 'commonjs']
-		ecmaVersion: 5,
-		childVisitorKeys: null,
-		fallback: "iteration",
-	};
-}
-
-/**
- * Preform deep update on option object
- * @param {Record<string, unknown>} target Options
- * @param {Record<string, unknown>} override Updates
- * @returns {Record<string, unknown>} Updated options
- */
-function updateDeeply(target, override) {
-	/**
-	 * Is hash object
-	 * @param {Object} value Test value
-	 * @returns {value is Record<string, unknown>} Result
-	 */
-	function isHashObject(value) {
-		return (
-			typeof value === "object" &&
-			value instanceof Object &&
-			!(value instanceof Array) &&
-			!(value instanceof RegExp)
-		);
-	}
-
-	for (const key in override) {
-		if (Object.hasOwn(override, key)) {
-			const val = override[key];
-
-			if (isHashObject(val)) {
-				if (isHashObject(target[key])) {
-					updateDeeply(target[key], val);
-				} else {
-					target[key] = updateDeeply({}, val);
-				}
-			} else {
-				target[key] = val;
-			}
-		}
-	}
-	return target;
-}
-
-/**
- * Main interface function. Takes an Espree syntax tree and returns the
- * analyzed scopes.
- * @function analyze
- * @param {ESTree.Program} tree Abstract Syntax Tree
- * @param {Object} providedOptions Options that tailor the scope analysis
- * @param {boolean} [providedOptions.optimistic=false] the optimistic flag
- * @param {boolean} [providedOptions.ignoreEval=false] whether to check 'eval()' calls
- * @param {boolean} [providedOptions.nodejsScope=false] whether the whole
- * script is executed under node.js environment. When enabled, escope adds
- * a function scope immediately following the global scope.
- * @param {boolean} [providedOptions.impliedStrict=false] implied strict mode
- * (if ecmaVersion >= 5).
- * @param {string} [providedOptions.sourceType='script'] the source type of the script. one of 'script', 'module', and 'commonjs'
- * @param {number} [providedOptions.ecmaVersion=5] which ECMAScript version is considered
- * @param {boolean} [providedOptions.jsx=false] support JSX references
- * @param {Object} [providedOptions.childVisitorKeys=null] Additional known visitor keys. See [esrecurse](https://github.com/estools/esrecurse)'s the `childVisitorKeys` option.
- * @param {string} [providedOptions.fallback='iteration'] A kind of the fallback in order to encounter with unknown node. See [esrecurse](https://github.com/estools/esrecurse)'s the `fallback` option.
- * @returns {ScopeManager} ScopeManager
- */
-function analyze(tree, providedOptions) {
-	const options = updateDeeply(defaultOptions(), providedOptions);
-	const scopeManager = new ScopeManager(options);
-	const referencer = new Referencer(options, scopeManager);
-
-	referencer.visit(tree);
-
-	assert(
-		scopeManager.__currentScope === null,
-		"currentScope should be null.",
-	);
-
-	return scopeManager;
-}
-
-/** @name module:escope.version */
-export const version = "9.1.2"; // x-release-please-version
-
-export {
-	/** @name module:escope.Reference */
-	Reference,
-
-	/** @name module:escope.Variable */
-	Variable,
-
-	/** @name module:escope.ScopeManager */
-	ScopeManager,
-
-	/** @name module:escope.Referencer */
-	Referencer,
-	analyze,
+const resolver = (input, lazy, parsed, $) => output => {
+  for (let ke = keys(output), {length} = ke, y = 0; y < length; y++) {
+    const k = ke[y];
+    const value = output[k];
+    if (value instanceof Primitive) {
+      const tmp = input[+value];
+      if (typeof tmp === object && !parsed.has(tmp)) {
+        parsed.add(tmp);
+        output[k] = ignore;
+        lazy.push({ o: output, k, r: tmp });
+      }
+      else
+        output[k] = $.call(output, k, tmp);
+    }
+    else if (output[k] !== ignore)
+      output[k] = $.call(output, k, value);
+  }
+  return output;
 };
 
-/** @name module:escope.Definition */
-export { Definition } from "./definition.js";
+const set = (known, input, value) => {
+  const index = Primitive(input.push(value) - 1);
+  known.set(value, index);
+  return index;
+};
 
-/** @name module:escope.PatternVisitor */
-export { default as PatternVisitor } from "./pattern-visitor.js";
+/**
+ * Converts a specialized flatted string into a JS value.
+ * @param {string} text
+ * @param {(this: any, key: string, value: any) => any} [reviver]
+ * @returns {any}
+ */
+const parse = (text, reviver) => {
+  const input = $parse(text, Primitives).map(primitives);
+  const $ = reviver || noop;
 
-/** @name module:escope.Scope */
-export { Scope } from "./scope.js";
+  let value = input[0];
 
-/* vim: set sw=4 ts=4 et tw=80 : */
+  if (typeof value === object && value) {
+    const lazy = [];
+    const revive = resolver(input, lazy, new Set, $);
+    value = revive(value);
+
+    let i = 0;
+    while (i < lazy.length) {
+      // it could be a lazy.shift() but that's costly
+      const {o, k, r} = lazy[i++];
+      o[k] = $.call(o, k, revive(r));
+    }
+  }
+
+  return $.call({'': value}, '', value);
+};
+exports.parse = parse;
+
+/**
+ * Converts a JS value into a specialized flatted string.
+ * @param {any} value
+ * @param {((this: any, key: string, value: any) => any) | (string | number)[] | null | undefined} [replacer]
+ * @param {string | number | undefined} [space]
+ * @returns {string}
+ */
+const stringify = (value, replacer, space) => {
+  const $ = replacer && typeof replacer === object ?
+            (k, v) => (k === '' || -1 < replacer.indexOf(k) ? v : void 0) :
+            (replacer || noop);
+  const known = new Map;
+  const input = [];
+  const output = [];
+  let i = +set(known, input, $.call({'': value}, '', value));
+  let firstRun = !i;
+  while (i < input.length) {
+    firstRun = true;
+    output[i] = $stringify(input[i++], replace, space);
+  }
+  return '[' + output.join(',') + ']';
+  function replace(key, value) {
+    if (firstRun) {
+      firstRun = !firstRun;
+      return value;
+    }
+    const after = $.call(this, key, value);
+    switch (typeof after) {
+      case object:
+        if (after === null) return after;
+      case primitive:
+        return known.get(after) || set(known, input, after);
+    }
+    return after;
+  }
+};
+exports.stringify = stringify;
+
+/**
+ * Converts a generic value into a JSON serializable object without losing recursion.
+ * @param {any} value
+ * @returns {any}
+ */
+const toJSON = value => $parse(stringify(value));
+exports.toJSON = toJSON;
+
+/**
+ * Converts a previously serialized object with recursion into a recursive one.
+ * @param {any} value
+ * @returns {any}
+ */
+const fromJSON = value => parse($stringify(value));
+exports.fromJSON = fromJSON;
