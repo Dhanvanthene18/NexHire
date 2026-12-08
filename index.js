@@ -1,4 +1,3 @@
-'use strict';
 /// <reference types="../types/index.d.ts" />
 
 // (c) 2020-present Andrea Giammarchi
@@ -54,7 +53,7 @@ const set = (known, input, value) => {
  * @param {(this: any, key: string, value: any) => any} [reviver]
  * @returns {any}
  */
-const parse = (text, reviver) => {
+export const parse = (text, reviver) => {
   const input = $parse(text, Primitives).map(primitives);
   const $ = reviver || noop;
 
@@ -75,7 +74,6 @@ const parse = (text, reviver) => {
 
   return $.call({'': value}, '', value);
 };
-exports.parse = parse;
 
 /**
  * Converts a JS value into a specialized flatted string.
@@ -84,7 +82,7 @@ exports.parse = parse;
  * @param {string | number | undefined} [space]
  * @returns {string}
  */
-const stringify = (value, replacer, space) => {
+export const stringify = (value, replacer, space) => {
   const $ = replacer && typeof replacer === object ?
             (k, v) => (k === '' || -1 < replacer.indexOf(k) ? v : void 0) :
             (replacer || noop);
@@ -113,20 +111,17 @@ const stringify = (value, replacer, space) => {
     return after;
   }
 };
-exports.stringify = stringify;
 
 /**
  * Converts a generic value into a JSON serializable object without losing recursion.
  * @param {any} value
  * @returns {any}
  */
-const toJSON = value => $parse(stringify(value));
-exports.toJSON = toJSON;
+export const toJSON = value => $parse(stringify(value));
 
 /**
  * Converts a previously serialized object with recursion into a recursive one.
  * @param {any} value
  * @returns {any}
  */
-const fromJSON = value => parse($stringify(value));
-exports.fromJSON = fromJSON;
+export const fromJSON = value => parse($stringify(value));
