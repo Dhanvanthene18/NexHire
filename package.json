@@ -1,37 +1,56 @@
 {
-  "name": "gensync",
-  "version": "1.0.0-beta.2",
+  "name": "jsesc",
+  "version": "3.1.0",
+  "description": "Given some data, jsesc returns the shortest possible stringified & ASCII-safe representation of that data.",
+  "homepage": "https://mths.be/jsesc",
+  "engines": {
+    "node": ">=6"
+  },
+  "main": "jsesc.js",
+  "bin": "bin/jsesc",
+  "man": "man/jsesc.1",
+  "keywords": [
+    "buffer",
+    "escape",
+    "javascript",
+    "json",
+    "map",
+    "set",
+    "string",
+    "stringify",
+    "tool"
+  ],
   "license": "MIT",
-  "description": "Allows users to use generators in order to write common functions that can be both sync or async.",
-  "main": "index.js",
-  "author": "Logan Smyth <loganfsmyth@gmail.com>",
-  "homepage": "https://github.com/loganfsmyth/gensync",
+  "author": {
+    "name": "Mathias Bynens",
+    "url": "https://mathiasbynens.be/"
+  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/loganfsmyth/gensync.git"
+    "url": "https://github.com/mathiasbynens/jsesc.git"
   },
-  "scripts": {
-    "test": "jest"
-  },
-  "engines": {
-    "node": ">=6.9.0"
-  },
-  "keywords": [
-    "async",
-    "sync",
-    "generators",
-    "async-await",
-    "callbacks"
+  "bugs": "https://github.com/mathiasbynens/jsesc/issues",
+  "files": [
+    "LICENSE-MIT.txt",
+    "jsesc.js",
+    "bin/",
+    "man/"
   ],
+  "scripts": {
+    "build": "grunt template",
+    "coveralls": "istanbul cover --verbose --dir 'coverage' 'tests/tests.js' && coveralls < coverage/lcov.info'",
+    "cover": "istanbul cover --report 'html' --verbose --dir 'coverage' 'tests/tests.js'",
+    "test": "mocha tests"
+  },
   "devDependencies": {
-    "babel-core": "^6.26.3",
-    "babel-preset-env": "^1.6.1",
-    "eslint": "^4.19.1",
-    "eslint-config-prettier": "^2.9.0",
-    "eslint-plugin-node": "^6.0.1",
-    "eslint-plugin-prettier": "^2.6.0",
-    "flow-bin": "^0.71.0",
-    "jest": "^22.4.3",
-    "prettier": "^1.12.1"
+    "coveralls": "^2.11.6",
+    "grunt": "^0.4.5",
+    "grunt-cli": "^1.3.2",
+    "grunt-template": "^0.2.3",
+    "istanbul": "^0.4.2",
+    "mocha": "^5.2.0",
+    "regenerate": "^1.3.0",
+    "requirejs": "^2.1.22",
+    "unicode-13.0.0": "0.8.0"
   }
 }
