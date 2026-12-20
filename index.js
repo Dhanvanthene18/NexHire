@@ -1,21 +1,13 @@
-"use strict";
+'use strict';
 
-Object.defineProperty(exports, "__esModule", {
-  value: true
-});
-Object.defineProperty(exports, "OptionValidator", {
-  enumerable: true,
-  get: function () {
-    return _validator.OptionValidator;
-  }
-});
-Object.defineProperty(exports, "findSuggestion", {
-  enumerable: true,
-  get: function () {
-    return _findSuggestion.findSuggestion;
-  }
-});
-var _validator = require("./validator.js");
-var _findSuggestion = require("./find-suggestion.js");
+module.exports = string => {
+	if (typeof string !== 'string') {
+		throw new TypeError('Expected a string');
+	}
 
-//# sourceMappingURL=index.js.map
+	// Escape characters with special meaning either inside or outside character sets.
+	// Use a simple backslash escape when it’s always valid, and a \unnnn escape when the simpler form would be disallowed by Unicode patterns’ stricter grammar.
+	return string
+		.replace(/[|\\{}()[\]^$+*?.]/g, '\\$&')
+		.replace(/-/g, '\\x2d');
+};
