@@ -1,18 +1,10 @@
 /**
-Escape RegExp special characters.
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
 
-You can also use this to escape a string that is inserted into the middle of a regex, for example, into a character class.
+import reactHooks from './cjs/eslint-plugin-react-hooks';
 
-@example
-```
-import escapeStringRegexp = require('escape-string-regexp');
-
-const escapedString = escapeStringRegexp('How much $ for a 🦄?');
-//=> 'How much \\$ for a 🦄\\?'
-
-new RegExp(escapedString);
-```
-*/
-declare const escapeStringRegexp: (string: string) => string;
-
-export = escapeStringRegexp;
+export = reactHooks;
